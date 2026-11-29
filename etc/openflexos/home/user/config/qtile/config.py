@@ -1,4 +1,4 @@
-############################################################
+#############################################################
 ############### Import/from Modules #########################
 #############################################################
 import os
@@ -11,13 +11,16 @@ from libqtile.lazy import lazy
 from libqtile.utils import guess_terminal
 from libqtile import hook
 from libqtile.widget import TextBox
+from libqtile.log_utils import logger
 
 from qtile_extras.widget.decorations import PowerLineDecoration
 from qtile_extras import widget
 
+
 import json
 with open(os.path.expanduser("~/.config/themes.json")) as f:
     data = json.load(f)
+
 
 theme_name = data["current"]
 colors = data["themes"][theme_name]
@@ -119,8 +122,8 @@ def battery_widget():
             show_short_text=False,  # Prevents Qtile from displaying "Full"
             update_interval=1,
             foreground=colors["fg"],
-            background=colors["color3"],
-            **powerlineright,
+            background=colors["bg"],
+
         )
     else:
          return widget.TextBox(text="", width=0,)
@@ -139,14 +142,10 @@ def resize_floating_window(qtile, width: int = 0, height: int = 0):
 ############### Class #######################################
 #############################################################
 
+# Function to display Screen brightnless and allow left click and right click
 class BrightnessWidget(TextBox):
     def __init__(self):
-        super().__init__(
-                foreground=colors["fg"],
-                background=colors["color1"],
-                padding=8,
-                **powerlineright,
-                )
+        super().__init__(foreground=colors["fg"], background=colors["bg"], padding=8, )
         self.brightness()
         # Add callbacks to the widget
         self.add_callbacks({'Button1': self.on_left_click, 'Button3': self.on_right_click})
@@ -161,7 +160,6 @@ class BrightnessWidget(TextBox):
     def on_right_click(self):
         subprocess.run([get_script_path("OpenFlexOS_Brightness.sh"), "-d"])
         self.brightness()
-
 
 # class VolumeWidget(TextBox):
 class VolumeWidget(widget.TextBox):
@@ -339,7 +337,6 @@ widget.GroupBox(
     background=colors["bg"],
     padding_x=8,  # Horizontal padding around group names
     padding_y=8,  # Vertical padding (optional)
-    disable_drag=True,
 ),
 widget.Spacer(
     background=colors["bg"],
@@ -347,12 +344,22 @@ widget.Spacer(
 
 
 ),
-widget.Systray(
+
+widget.StatusNotifier(
+    icon_size=20,
+    padding=5,
     background=colors["color1"],
     **powerlineright
 
 
 ),
+
+#widget.Systray(
+#    background=colors["color1"],
+#    **powerlineright
+#
+#
+#),
 
 widget.CurrentLayout(
     fmt=" {}",
@@ -363,10 +370,6 @@ widget.CurrentLayout(
 ),
 
 VolumeWidget(),
-
-battery_widget(),
-
-BrightnessWidget(),
 
 widget.GenPollText(
     name="updates",
@@ -500,7 +503,10 @@ auto_fullscreen = True
 focus_on_window_activation = "smart"
 
 # Reload screen configurations when they change (e.g., external monitors)
-reconfigure_screens = True
+reconfigure_screens = False
+
+# Wait for monitor changes to settle before reconfiguring screens (seconds)
+screen_change_debounce_timeout = 2
 
 # If things like steam games want to auto-minimize themselves when losing
 # focus, should we respect this or not?
@@ -696,64 +702,6 @@ keys = [
         ),
     ], mode="Launcher"),
 
-# Key Chord for Ksnip (Screenshots)
-KeyChord([mod, "shift"], "o", [
-
-    # Fullscreen - Save
-    Key(
-        [], "f",
-        lazy.spawn("OpenFlexOS_Ksnip-Screenshot.sh f"),
-        lazy.ungrab_chord(),
-        desc="[conky]Ksnip Capture all monitors"
-    ),
-
-    # Rectangular area - Save
-    Key(
-        [], "r",
-        lazy.spawn("OpenFlexOS_Ksnip-Screenshot.sh r"),
-        lazy.ungrab_chord(),
-        desc="[conky]Ksnip Capture rectangular area"
-    ),
-
-    # Active window - Save
-    Key(
-        [], "a",
-        lazy.spawn("OpenFlexOS_Ksnip-Screenshot.sh a"),
-        lazy.ungrab_chord(),
-        desc="[conky]Ksnip Capture active window"
-    ),
-
-    # Clipboard screenshots
-    KeyChord([], "c", [
-
-        # Fullscreen - Clipboard
-        Key(
-            [], "f",
-            lazy.spawn("OpenFlexOS_Ksnip-Screenshot.sh f copy"),
-            lazy.ungrab_chord(),
-            desc="[conky]Ksnip Copy all monitors"
-        ),
-
-        # Rectangular area - Clipboard
-        Key(
-            [], "r",
-            lazy.spawn("OpenFlexOS_Ksnip-Screenshot.sh r copy"),
-            lazy.ungrab_chord(),
-            desc="[conky]Ksnip Copy rectangular area"
-        ),
-
-        # Active window - Clipboard
-        Key(
-            [], "a",
-            lazy.spawn("OpenFlexOS_Ksnip-Screenshot.sh a copy"),
-            lazy.ungrab_chord(),
-            desc="[conky]Ksnip Copy active window"
-        ),
-
-    ], name="Ksnip Clipboard"),
-
-], name="Ksnip Screenshots"),
-
     # Key Chord for Flameshot(screenshot)
     KeyChord([mod, "shift"], "i", [
         Key([], "g",
@@ -872,106 +820,83 @@ for vt in range(1, 8):
         )
     )
 
+
 # --- Define static groups (permanent workspaces) ---
 static_groups = ["1", "2", "3", "4"]
-groups = [Group(name) for name in static_groups]
+groups = [Group(i) for i in static_groups]
 
-
-def create_group_in_number_order(qtile, group_name):
-    """Create a numbered group and keep the groups numerically ordered."""
-    if group_name in qtile.groups_map:
-        return
-
-    # Create the dynamic workspace.
-    qtile.add_group(group_name)
-
-    # Keep all numbered workspaces in numerical order.
-    qtile.groups.sort(
-        key=lambda group: (
-            0,
-            int(group.name),
-        ) if group.name.isdigit() else (
-            1,
-            group.name,
-        )
-    )
-
-
-# --- Switch to or create a workspace ---
+# --- Dynamic workspace creation ---
 @lazy.function
 def go_to_or_create_group(qtile, group_name):
-    create_group_in_number_order(qtile, group_name)
+    """Go to group if it exists, otherwise create it dynamically."""
+    if group_name not in qtile.groups_map:
+        qtile.add_group(group_name)
     qtile.groups_map[group_name].toscreen()
 
-
-# --- Move a window to or create a workspace ---
 @lazy.function
 def move_window_to_group(qtile, group_name):
-    create_group_in_number_order(qtile, group_name)
-
+    """Move focused window to a group, creating it if necessary."""
+    if group_name not in qtile.groups_map:
+        qtile.add_group(group_name)
     window = qtile.current_window
-
     if window is not None:
         window.togroup(group_name)
+        # Optional: also switch to that group
         qtile.groups_map[group_name].toscreen()
 
-
-# --- Keybindings for workspaces 1–9 ---
+# --- Keybindings for mod+[1–9] and mod+shift+[1–9] ---
 for i in range(1, 10):
     keys.extend([
-        Key(
-            [mod],
-            str(i),
+        # Switch to workspace (create if needed)
+        Key([mod], str(i),
             go_to_or_create_group(str(i)),
-            desc=f"Go to or create workspace {i}",
-        ),
-
-        Key(
-            [mod, "shift"],
-            str(i),
+            desc=f"Go to or create group {i}"),
+        # Move focused window to workspace (create if needed)
+        Key([mod, "shift"], str(i),
             move_window_to_group(str(i)),
-            desc=f"Move window to workspace {i}",
-        ),
+            desc=f"Move window to group {i}")
     ])
 
-
-# --- Remove empty dynamic workspaces ---
-def delete_group_if_empty(qtile, group_name):
-    """Delete a dynamic workspace if it is still empty."""
-    group = qtile.groups_map.get(group_name)
-
-    if (
-        group is not None
-        and group.name not in static_groups
-        and group != qtile.current_group
-        and len(group.windows) == 0
-    ):
-        qtile.delete_group(group.name)
-
-
+# --- Hooks to clean up empty dynamic groups ---
 @hook.subscribe.client_killed
-def remove_empty_dynamic_group(client):
-    """Remove a dynamic workspace after its last window closes."""
+def remove_empty_dynamic_groups(client):
+    """Delete dynamic groups when their last window closes."""
     group = client.group
-
-    if group is not None and group.name not in static_groups:
-        group_name = group.name
-
-        client.qtile.call_later(
-            0.5,
-            lambda: delete_group_if_empty(client.qtile, group_name),
-        )
-
+    if group.name not in static_groups and len(group.windows) == 0:
+        # Delay slightly to allow Qtile to update internal state
+        client.qtile.call_later(0.5, lambda: client.qtile.delete_group(group.name))
 
 @hook.subscribe.setgroup
-def remove_empty_groups_after_switch():
-    """Remove empty dynamic workspaces after leaving them."""
+def remove_empty_groups_on_switch():
+    """Also delete empty dynamic groups when switching away."""
     current_group = qtile.current_group
+    for g in list(qtile.groups_map.values()):
+        if g.name not in static_groups and g != current_group:
+            if len(g.windows) == 0:
+                qtile.delete_group(g.name)
 
-    for group in list(qtile.groups):
-        if (
-            group.name not in static_groups
-            and group != current_group
-            and len(group.windows) == 0
-        ):
-            qtile.delete_group(group.name)
+@hook.subscribe.screen_change
+def safe_screen_reconfigure(event):
+    try:
+        result = subprocess.check_output(
+            ["xrandr", "--query"],
+            text=True,
+            timeout=3
+        )
+
+        connected = [
+            line for line in result.splitlines()
+            if len(line.split()) >= 2
+            and line.split()[1] == "connected"
+        ]
+
+        if not connected:
+            logger.warning(
+                "No connected monitors. Skipping screen reconfiguration."
+            )
+            return
+
+        qtile.reconfigure_screens()
+
+    except Exception:
+        logger.exception("Screen reconfiguration failed.")
