@@ -215,23 +215,6 @@ class VolumeWidget(widget.TextBox):
         subprocess.run([get_script_path("OpenFlexOS_Volume.sh"), "-d"])
         self.update()
 
-class nerd_dictation(TextBox):
-    def __init__(self):
-        super().__init__(foreground=colors["fg"], background=colors["bg"], padding=8, )
-        self.nerd()
-        # Add callbacks to the widget
-        self.add_callbacks({'Button1': self.on_left_click,'Button3': self.on_right_click})
-    def nerd(self):
-        result = subprocess.run([get_script_path("OpenFlexOS_NerdDictation.sh")], capture_output=True, text=True)
-        self.text = result.stdout.strip()
-        self.draw()
-    def on_left_click(self):
-        subprocess.run([get_script_path("OpenFlexOS_NerdDictation.sh"), "-s"])
-        self.nerd()
-    def on_right_click(self):
-        subprocess.run([get_script_path("OpenFlexOS_NerdDictation.sh"), "-S"])
-        self.nerd()
-
 #############################################################
 ############### Widgets #####################################
 #############################################################
