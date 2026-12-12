@@ -314,6 +314,7 @@ widget.WindowName(
 
 widget.Spacer(),
 widget.GroupBox(
+    disable_drag=True,
     highlight_method='block',
     highlight_color=colors["fg"],  # Set this to black or your desired block color
     this_current_screen_border=colors["color1"],  # Optional: controls text/border color for current screen
