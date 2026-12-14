@@ -7,7 +7,7 @@ source "$HOME/.config/qtile/scripts/OpenFlexOS_Sounds.sh"
 
 usage() {
     cat <<EOF
-Usage: keybinds.sh [OPTION]
+Usage: OpenFlexOS_Keys.sh [OPTION]
 
 Options:
   -r    Show all keybindings in rofi
@@ -71,83 +71,102 @@ done
 # ---------------------------
 # Helpers
 # ---------------------------
+
 format_conky_columns() {
     awk -F'\t' '{ print $1 " ${tab 130}" $2 }'
 }
 
-clean() {
-    sed '
-        s/"//g
-        s/\[conky\]//g
-        s/\[[^]]*\]//g
-        s/,/ +/g
-        s/control/ctrl/g
-        s/  \+/ /g
-        s/^ //; s/ $//
-    '
+# ---------------------------
+# Extract Qtile keybindings
+# ---------------------------
+
+extract_keys() {
+    python3 - "$QTILE_CONFIG" "$1" <<'PY'
+import ast
+import sys
+
+config = sys.argv[1]
+conky_only = sys.argv[2] == "conky"
+
+with open(config, encoding="utf-8") as f:
+    tree = ast.parse(f.read())
+
+
+def value(node):
+    if isinstance(node, ast.Constant):
+        return str(node.value)
+
+    if isinstance(node, ast.Name):
+        return node.id
+
+    return ast.unparse(node)
+
+
+def format_key(modifiers, key):
+    mods = []
+
+    if isinstance(modifiers, (ast.List, ast.Tuple)):
+        mods = [value(m) for m in modifiers.elts]
+    else:
+        mods = [value(modifiers)]
+
+    parts = mods + [value(key)]
+
+    return " + ".join(parts).replace("control", "ctrl")
+
+
+def walk(node, prefix=""):
+    if isinstance(node, ast.Call):
+        name = getattr(node.func, "id", "")
+
+        if name in ("Key", "KeyChord") and len(node.args) >= 2:
+            shortcut = format_key(node.args[0], node.args[1])
+
+            if prefix:
+                shortcut = prefix + " -> " + shortcut
+
+            # Process nested keychords
+            if name == "KeyChord":
+                if len(node.args) >= 3:
+                    walk(node.args[2], shortcut)
+                return
+
+            # Extract keybinding description
+            for keyword in node.keywords:
+                if keyword.arg == "desc":
+                    desc = value(keyword.value)
+
+                    # Only show Conky-tagged bindings
+                    if conky_only and "[conky]" not in desc:
+                        return
+
+                    # Remove Conky tag from description
+                    desc = desc.replace("[conky]", "").strip()
+
+                    if desc:
+                        print(f"{desc}\t{shortcut}")
+
+            return
+
+    for child in ast.iter_child_nodes(node):
+        walk(child, prefix)
+
+
+walk(tree)
+PY
 }
 
 extract_all() {
-    awk '
-    /Key\(\[/ && /desc="/ {
-        match($0,/Key\(\[([^]]*)\], *"([^"]*)".*desc="([^"]*)"/,k)
-        print k[3] "\t" k[1] " + " k[2]
-    }
-
-    /KeyChord\(/ {
-        match($0,/KeyChord\(\[([^]]*)\], *"([^"]*)"/,c)
-        mods=c[1]; key=c[2]; in_chord=1
-        next
-    }
-
-    in_chord && /Key\(\[\]/ {
-        match($0,/Key\(\[\], *"([^"]*)"/,s)
-        subkey=s[1]
-        next
-    }
-
-    in_chord && /desc="/ {
-        match($0,/desc="([^"]*)"/,d)
-        print d[1] "\t" mods " + " key " -> " subkey
-    }
-
-    in_chord && /\], *mode=/ {
-        in_chord=0
-    }
-    ' "$QTILE_CONFIG" | clean
+    extract_keys all
 }
 
 extract_conky() {
-    awk '
-    /Key\(\[/ && /desc="/ {
-        match($0,/Key\(\[([^]]*)\], *"([^"]*)".*desc="([^"]*)"/,k)
-        if (k[3] ~ /\[conky\]/)
-            print k[3] "\t" k[1] " + " k[2]
-    }
-
-    /KeyChord\(/ {
-        match($0,/KeyChord\(\[([^]]*)\], *"([^"]*)"/,c)
-        mods=c[1]; key=c[2]; in_chord=1
-        next
-    }
-
-    in_chord && /Key\(\[\]/ {
-        match($0,/Key\(\[\], *"([^"]*)"/,s)
-        subkey=s[1]
-        next
-    }
-
-    in_chord && /desc="/ {
-        match($0,/desc="([^"]*)"/,d)
-        if (d[1] ~ /\[conky\]/)
-            print d[1] "\t" mods " + " key " -> " subkey
-    }
-
-    in_chord && /\], *mode=/ {
-        in_chord=0
-    }
-    ' "$QTILE_CONFIG" | clean
+    extract_keys conky
 }
+
+# ---------------------------
+# Format columns
+# ---------------------------
 
 format_columns() {
     awk -F'\t' '
@@ -165,9 +184,10 @@ format_columns() {
 # ---------------------------
 # Dispatch
 # ---------------------------
+
 case "$MODE" in
     menu)
-        # 🔊 sound + menu launch at the same time
+        # Sound + menu launch at the same time
         if [[ "$menu_backend" == "rofi" ]]; then
             [[ "$active_sounds" == yes && -f "${sounds_dir}${rofi_sound}" ]] \
                 && mpv --no-video --no-terminal "${sounds_dir}${rofi_sound}" >/dev/null 2>&1 &
@@ -178,13 +198,16 @@ case "$MODE" in
 
         extract_all | format_columns | "${menu_cmd[@]}"
         ;;
+
     zenity)
         extract_all | format_columns | zenity --text-info \
             --title="Qtile Keybindings" \
             --width=800 --height=600 \
             --font="Monospace 10"
         ;;
+
     conky)
         extract_conky | format_conky_columns
         ;;
 esac
+
