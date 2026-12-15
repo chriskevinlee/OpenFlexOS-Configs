@@ -73,7 +73,18 @@ done
 # ---------------------------
 
 format_conky_columns() {
-    awk -F'\t' '{ print $1 " ${tab 130}" $2 }'
+    awk -F'\t' '
+    BEGIN { max = length("Description") }
+    {
+        labels[NR] = $1
+        keys[NR] = $2
+        if (length($1) > max) max = length($1)
+    }
+    END {
+        printf "%-*s   %s\n", max, "Description", "Keybinding"
+        for (i = 1; i <= NR; i++)
+            printf "%-*s   %s\n", max, labels[i], keys[i]
+    }' 
 }
 
 # ---------------------------
