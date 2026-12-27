@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+getent passwd | while IFS=: read -r username _ uid gid gecos home shell; do
+    [[ "$uid" =~ ^[0-9]+$ ]] || continue
+    (( uid >= 1000 )) || continue
+    [[ -f "$home/.face" ]] || continue
+    setfacl -m u:lightdm:--x "$home"
+    setfacl -m u:lightdm:r-- "$home/.face"
+    echo "LightDM avatar access: $username ($home)"
+done

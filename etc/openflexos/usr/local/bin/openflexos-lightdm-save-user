@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+[[ "${PAM_TYPE:-}" == "open_session" ]] || exit 0
+USER_NAME="${PAM_USER:-}"
+[[ -n "$USER_NAME" ]] || exit 0
+
+STATE_DIR=/var/lib/openflexos-lightdm
+THEME_DIR=/usr/share/web-greeter/themes/openflexos
+install -d -m 755 "$STATE_DIR"
+USER_JSON=$(python -c 'import json,sys; print(json.dumps(sys.argv[1]))' "$USER_NAME")
+
+# Atomically replace state file and theme-readable copy.
+for directory in "$STATE_DIR" "$THEME_DIR"; do
+    [[ -d "$directory" ]] || continue
+    tmp=$(mktemp "$directory/.last-user.XXXXXXXX")
+    chmod 644 "$tmp"
+    printf 'window.openflexosLastUser = %s;\n' "$USER_JSON" > "$tmp"
+    mv -f "$tmp" "$directory/last-user.js"
+done

@@ -1,0 +1,11 @@
+[Unit]
+Description=Automatically refresh OpenFlexOS profile picture permissions
+
+[Timer]
+OnBootSec=30s
+OnUnitActiveSec=15s
+AccuracySec=1s
+Unit=openflexos-lightdm-faces.service
+
+[Install]
+WantedBy=timers.target

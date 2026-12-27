@@ -1,0 +1,49 @@
+*{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden;color:white;font-family:'Segoe UI',Arial,sans-serif}body{background:#0752bc}button,input,select{font:inherit}#lock,#login{position:absolute;inset:0;transition:transform .55s cubic-bezier(.22,1,.36,1),opacity .5s;will-change:transform}#lock{z-index:2;cursor:pointer;background:radial-gradient(ellipse at 32% 26%,#138df9 0%,#0871e9 38%,#0649b4 73%,#061b53 100%)}#login{opacity:0;transform:translateY(12%);background:radial-gradient(ellipse at 32% 26%,#1187f4,#0866d7 42%,#062b77 95%)}body.open #lock{transform:translateY(-105%);opacity:.3;pointer-events:none}body.open #login{opacity:1;transform:none;z-index:3}.time{position:absolute;top:12%;width:100%;text-align:center;text-shadow:0 2px 15px #0028}#clock{font-size:clamp(70px,10vw,140px);font-weight:600;letter-spacing:-4px}#date{font-size:25px}.hint{position:absolute;bottom:7%;width:100%;text-align:center;font-size:14px}main{position:absolute;top:43%;left:50%;transform:translate(-50%,-50%);width:min(90%,350px);display:flex;align-items:center;flex-direction:column}#avatar{width:148px;height:148px;border-radius:50%;background:#e8f2fc;color:#456477;display:flex;align-items:center;justify-content:center;font-size:65px;overflow:hidden}#avatar img{width:100%;height:100%;object-fit:cover}h1{font-weight:500;font-size:25px;margin:15px 0 18px}#auth{display:flex;width:100%;height:38px;border:1px solid #aac4df;background:#071b45b0}#password{flex:1;min-width:0;border:0;outline:0;background:transparent;color:white;padding:8px}#password::placeholder{color:#dce8f7}#auth button{border:0;border-left:1px solid #aac4df;background:#ffffff25;color:white;width:40px;cursor:pointer}#status{font-size:13px;height:20px}.back{background:none;border:0;color:white;font-size:12px;cursor:pointer}#users{position:absolute;left:20px;bottom:22px;display:flex;flex-direction:column;gap:4px;max-height:48%;overflow:auto;min-width:155px}.user{display:flex;align-items:center;gap:10px;background:#082b6399;color:white;border:0;padding:6px 14px 6px 6px;text-align:left;cursor:pointer}.user.selected,.user:hover{background:#ffffff38}.user img,.user .fallback{height:32px;width:32px;border-radius:50%;object-fit:cover;background:#e8f2fc;color:#345;display:grid;place-items:center}footer{position:absolute;bottom:23px;right:24px;display:flex;align-items:center;gap:10px}footer label{font-size:12px}footer select{max-width:180px;background:#0a2757;color:white;border:1px solid #ffffff80;padding:7px}footer option{color:black;background:white}footer button{background:transparent;border:0;color:white;cursor:pointer;font-size:20px}#power-options{position:absolute;right:0;bottom:40px;background:#133f80;padding:10px}#power-options button{display:block;font-size:14px;white-space:nowrap;padding:8px}@media(max-width:650px){#users{bottom:75px;max-height:24%}footer label{display:none}#avatar{width:115px;height:115px}}@media(prefers-reduced-motion:reduce){#lock,#login{transition:none}}
+
+/* Wallpaper reused from the earlier OpenFlexOS WebKit2 theme. */
+#lock{background:#102b56 url('../assets/win11-background.png') center center/cover no-repeat}
+#login{background:linear-gradient(#06275b99,#06275bcc),url('../assets/win11-background.png') center center/cover no-repeat}
+
+/* OpenFlexOS: blur only the login wallpaper, never the controls. */
+#login {
+    background: #06275b;
+    isolation: isolate;
+    overflow: hidden;
+}
+#login::before {
+    content: "";
+    position: absolute;
+    inset: -28px;
+    z-index: -1;
+    background: linear-gradient(#06275b77, #06275baa),
+                url('../assets/win11-background.png') center center / cover no-repeat;
+    filter: blur(17px);
+    pointer-events: none;
+}
+/* Make authentication failures unmistakable. */
+#status {
+    height: auto;
+    min-height: 20px;
+    margin: 10px 0 5px;
+    text-align: center;
+    line-height: 1.4;
+}
+#status.error {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid rgba(255, 150, 150, .75);
+    border-radius: 7px;
+    background: rgba(150, 24, 36, .93);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: 0 3px 16px rgba(0, 0, 0, .18);
+}
+
+/* Password visibility and power menu enhancements */
+#toggle-password { width: 52px !important; font-size: 12px !important; white-space: nowrap; }
+#toggle-password:hover, #auth button:hover { background: #ffffff40; }
+#power-options { min-width: 132px; border: 1px solid #ffffff55; border-radius: 5px; box-shadow: 0 8px 25px #001a4480; z-index: 10; }
+#power-options button { width: 100%; text-align: left; border-radius: 4px; }
+#power-options button:hover { background: #ffffff30; }
+#power-options button[hidden] { display: none; }

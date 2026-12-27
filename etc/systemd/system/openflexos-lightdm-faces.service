@@ -1,0 +1,10 @@
+[Unit]
+Description=OpenFlexOS LightDM Profile Picture Permissions
+Before=lightdm.service
+
+[Service]
+Type=oneshot
+ExecStart=/etc/openflexos/usr/local/bin/openflexos-lightdm-faces
+
+[Install]
+WantedBy=graphical.target
