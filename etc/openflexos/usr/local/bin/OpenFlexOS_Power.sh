@@ -60,7 +60,7 @@ power() {
     # Display main power menu
     # ------------------------------
     if [[ "$1" == "dmenu" ]]; then
-        chosen=$(printf " Lock\n󰍃 Logout\n󰜉 Reboot\n Suspend\n Hibernate\n⏻ PowerOff\n" | "${launcher[@]}")
+        chosen=$(printf " Lock/SwitchUser\n󰍃 Logout\n󰜉 Reboot\n Suspend\n Hibernate\n⏻ PowerOff\n" | "${launcher[@]}")
     else
         chosen=$(printf " Lock\n󰍃 Logout\n󰜉 Reboot\n Suspend\n Hibernate\n⏻ PowerOff\n" | $launcher)
     fi
@@ -135,11 +135,11 @@ power() {
     # Handle selected option
     # ------------------------------
     case "$chosen" in
-        " Lock")
-            confirm "$1" "Lock"
+        " Lock/SwitchUser")
+            confirm "$1" "Lock/SwitchUser"
             if countdown_timer; then
                 [[ "$active_sounds" == yes && -f "${sounds_dir}${lock_sound}" ]] && mpv --no-video "${sounds_dir}${lock_sound}"
-                xscreensaver-command -lock
+                dm-tool lock
             fi
             ;;
         "󰍃 Logout")
