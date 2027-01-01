@@ -43,15 +43,20 @@ play_sound_bg() {
 # ------------------------------------------------
 rofi_cmd() {
 
-    # Sound + launcher start together
+    # Play menu sound
     play_sound_bg "${sounds_dir}${rofi_sound}"
 
     if [[ "$WM" == "qtile" ]]; then
-        rofi -config "/home/$USER/.config/qtile/rofi/config.rasi" \
-             -show drun -display-drun "Apps "
+        rofi -config "$HOME/.config/qtile/rofi/config.rasi" \
+             -show drun \
+             -display-drun "Apps " \
+             -run-command "systemd-run --user --collect {cmd}"
+
     elif [[ "$WM" == "openbox" ]]; then
-        rofi -config "/home/$USER/.config/openbox/rofi/config.rasi" \
-             -show drun -display-drun "Apps "
+        rofi -config "$HOME/.config/openbox/rofi/config.rasi" \
+             -show drun \
+             -display-drun "Apps " \
+             -run-command "systemd-run --user --collect {cmd}"
     fi
 }
 
@@ -96,7 +101,7 @@ while getopts "drh" main 2>/dev/null; do
         if [[ -n "$app" && -n "${app_map[$app]}" ]]; then
             exec_command=$(grep -m 1 "^Exec=" "${app_map[$app]}" \
                 | cut -d'=' -f2 | sed 's/ *%[UuFfNn] *//g')
-            sh -c "$exec_command &"
+	    systemd-run --user --collect /usr/bin/sh -c "exec $exec_command"
         fi
         ;;
 
