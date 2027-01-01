@@ -97,6 +97,6 @@ if [[ -n "$CHOICE" ]]; then
     [[ "$MENU_TOOL" == "rofi" ]] && FLAG="-r"
     [[ "$MENU_TOOL" == "dmenu" ]] && FLAG="-d"
 
-    MENU_TOOL="$MENU_TOOL" "$TARGET" "$FLAG" &
+    MENU_TOOL="$MENU_TOOL" "$TARGET" "$FLAG"
 fi
 
